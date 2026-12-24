@@ -574,9 +574,7 @@
         document.getElementById(id).disabled = !prof;
       });
       document.getElementById("btnToggleGabarito").disabled = !(prof || studentAnswerMode);
-      if (false) {
-        document.getElementById(id).disabled = !prof;
-      });
+
 
       if (!prof) {
         ["studentsPanel", "examConfigPanel"].forEach(id => document.getElementById(id).classList.add("hidden"));
