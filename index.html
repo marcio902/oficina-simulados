@@ -149,7 +149,6 @@
     th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
     th { background: #f8fafc; font-size: 11px; text-transform: uppercase; color: var(--muted); }
 
-    .topic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
     .topic-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #fafbfd; }
     .topic-card strong { display: block; margin-bottom: 6px; }
 
@@ -183,7 +182,6 @@
     .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
     .hidden { display: none; }
 
-    /* Modal HTML para PIN (sem depender de prompt()) */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -335,7 +333,6 @@
       </div>
     </section>
 
-    <!-- CADASTRO DE ALUNOS (SOMENTE MODO PROFESSOR) -->
     <section id="studentsPanel" class="panel hidden">
       <h3 style="margin-top:0;">Cadastro de Alunos (Somente Professor)</h3>
       <form id="studentForm" class="student-form">
@@ -361,7 +358,6 @@
       <p class="hint">Observação: o bloqueio por PIN evita alterações acidentais na tela, mas como o site é estático no GitHub Pages, não substitui autenticação de servidor.</p>
     </section>
 
-    <!-- CONFIGURAÇÃO DE ASSUNTOS E GABARITO OFICIAL (SOMENTE PROFESSOR) -->
     <section id="examConfigPanel" class="panel hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <h3 style="margin:0;">Assuntos, Níveis e Gabarito Oficial (Somente Professor)</h3>
@@ -374,7 +370,6 @@
       <div id="examConfigGrid" class="gabarito-grid"></div>
     </section>
 
-    <!-- RESPOSTAS DO ALUNO (SOMENTE PROFESSOR) -->
     <section id="gabaritoPanel" class="panel hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <h3 style="margin:0;">Respostas do Aluno (Somente Professor)</h3>
@@ -387,7 +382,7 @@
   <div id="pinModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <h4 id="pinModalTitle">Modo Professor</h4>
-      <p id="pinModalDesc">Introduz o PIN do professor para continuar.</p>
+      <p id="pinModalDesc">Introduza o PIN do professor para continuar.</p>
       <input id="pinModalInput" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN (ex.: 2026)" />
       <div class="modal-actions">
         <button id="pinModalCancel" type="button">Cancelar</button>
@@ -407,6 +402,14 @@
       "Química": ["Estequiometria", "Ligações", "Soluções", "Termoquímica"],
       "Biologia": ["Ecologia", "Citologia", "Genética", "Fisiologia"]
     };
+
+    function escapeAttr(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
 
     function buildDefaultQuestions() {
       return Array.from({ length: 46 }, (_, i) => {
@@ -510,7 +513,7 @@
       }
       openPinModal({
         title: "Modo Professor",
-        desc: `Ação restrita (${actionLabel}). Introduz o PIN:`,
+        desc: `Ação restrita (${actionLabel}). Introduza o PIN:`,
         mode: "unlock",
         onSuccess: () => {
           state.isProfessor = true;
@@ -536,7 +539,7 @@
         }
       } else if (pinModalMode === "change") {
         if (val.length < 4) {
-          alert("Usa pelo menos 4 caracteres.");
+          alert("Utilize pelo menos 4 caracteres.");
           return;
         }
         state.pin = val;
@@ -706,7 +709,7 @@
               ${["F", "M", "D"].map(d => `<option value="${d}" ${q.diff === d ? "selected" : ""}>Nível ${d}</option>`).join("")}
             </select>
           </div>
-          <input class="q-topic" type="text" value="${(q.topic || "").replace(/"/g, """)}" placeholder="Assunto da questão" onchange="updateQuestionConfig(${q.n}, 'topic', this.value)" />
+          <input class="q-topic" type="text" value="${escapeAttr(q.topic || "")}" placeholder="Assunto da questão" onchange="updateQuestionConfig(${q.n}, 'topic', this.value)" />
           <div class="opts">
             ${["A", "B", "C", "D", "E"].map(opt =>
               `<button type="button" class="${q.key === opt ? "active" : ""}" onclick="updateQuestionConfig(${q.n}, 'key', '${opt}')">${opt}</button>`
@@ -781,7 +784,7 @@
       requireProfessor("trocar PIN", () => {
         openPinModal({
           title: "Trocar PIN do Professor",
-          desc: "Introduz o novo PIN (mínimo de 4 caracteres):",
+          desc: "Introduza o novo PIN (mínimo de 4 caracteres):",
           mode: "change"
         });
       });
