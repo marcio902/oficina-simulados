@@ -64,7 +64,7 @@
     button.lock-off { background: #ecfdf5; color: #065f46; border-color: #6ee7b7; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .container { max-width: 1080px; margin: 18px auto; padding: 0 14px 40px; }
+    .container { max-width: 1140px; margin: 18px auto; padding: 0 14px 40px; }
     .sheet {
       background: var(--card);
       border: 1px solid var(--border);
@@ -113,8 +113,10 @@
     .kpi .num { font-size: 24px; font-weight: 800; margin-top: 4px; }
     .ok { color: var(--ok); }
     .err { color: var(--err); }
+    .blank-txt { color: var(--blank); }
 
     .section { padding: 18px 20px; border-bottom: 1px solid var(--border); }
+    .section:last-child { border-bottom: none; }
     .section h3 {
       margin: 0 0 12px;
       font-size: 13px;
@@ -125,7 +127,7 @@
     }
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     .bar-row { margin-bottom: 10px; }
-    .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; gap: 8px; }
     .bar-track { height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; background: var(--navy); }
     .bar-fill.green { background: #16a34a; }
@@ -143,29 +145,41 @@
       gap: 10px;
       margin-bottom: 14px;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { background: #f8fafc; font-size: 12px; text-transform: uppercase; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { background: #f8fafc; font-size: 11px; text-transform: uppercase; color: var(--muted); }
 
+    .topic-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .topic-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px; background: #fafbfd; }
+    .topic-card strong { display: block; margin-bottom: 6px; }
+
+    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .gabarito-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
       margin-top: 12px;
     }
-    .q-card { border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 12px; }
-    .opts { display: flex; gap: 4px; margin-top: 6px; }
-    .opts button { padding: 3px 6px; font-size: 12px; flex: 1; }
+    .q-card { border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; background: #fff; }
+    .q-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
+    .q-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+    .q-fields select, .q-fields input { padding: 5px 7px; font-size: 12px; width: 100%; }
+    .q-topic { width: 100%; padding: 5px 7px; font-size: 12px; margin-bottom: 6px; }
+    .opts { display: flex; gap: 4px; }
+    .opts button { padding: 4px 6px; font-size: 12px; flex: 1; }
     .opts button.active { background: var(--navy); color: #fff; border-color: var(--navy); }
 
     .pill {
       display: inline-block;
       padding: 2px 8px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       background: #e2e8f0;
     }
+    .pill.ok { background: #dcfce7; color: #166534; }
+    .pill.err { background: #fee2e2; color: #991b1b; }
+    .pill.blank { background: #e2e8f0; color: #334155; }
     .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
     .hidden { display: none; }
 
@@ -191,12 +205,12 @@
     </div>
     <div class="controls">
       <select id="studentSelect" title="Selecionar aluno"></select>
-      <select id="examSelect" title="Selecionar simulado">
-        <option value="SSA1 - Simulado 1">SSA1 - Simulado 1</option>
-      </select>
+      <select id="examSelect" title="Selecionar simulado"></select>
       <button id="btnProfLock" class="lock-on" type="button">Modo Professor: Bloqueado</button>
+      <button id="btnChangePin" class="no-print" type="button">Trocar PIN</button>
       <button id="btnToggleStudents" class="no-print" type="button">Alunos</button>
-      <button id="btnToggleGabarito" class="primary no-print" type="button">Preencher Gabarito</button>
+      <button id="btnToggleExamConfig" class="no-print" type="button">Assuntos e Gabarito</button>
+      <button id="btnToggleGabarito" class="primary no-print" type="button">Respostas do Aluno</button>
       <button id="btnExportJson" class="no-print" type="button">Exportar JSON</button>
       <label class="no-print" style="border:1px solid var(--border);border-radius:8px;padding:7px 11px;font-weight:600;cursor:pointer;">
         Importar JSON <input id="inputImportJson" type="file" accept="application/json" style="display:none" />
@@ -229,7 +243,7 @@
         <div class="kpi"><div class="meta-label">Total de Questões</div><div class="num" id="kpiTotal">0</div></div>
         <div class="kpi"><div class="meta-label">Acertos</div><div class="num ok" id="kpiRight">0</div></div>
         <div class="kpi"><div class="meta-label">Erros</div><div class="num err" id="kpiWrong">0</div></div>
-        <div class="kpi"><div class="meta-label">Em Branco</div><div class="num" id="kpiBlank">0</div></div>
+        <div class="kpi"><div class="meta-label">Em Branco</div><div class="num blank-txt" id="kpiBlank">0</div></div>
         <div class="kpi"><div class="meta-label">Percentual</div><div class="num ok" id="kpiPct">0.0%</div></div>
       </div>
 
@@ -244,8 +258,53 @@
         </div>
       </div>
 
+      <div class="section two-col">
+        <div class="topic-card">
+          <strong class="ok">Assuntos que o aluno acertou</strong>
+          <div id="topicsRight" class="hint">Nenhum assunto registrado.</div>
+        </div>
+        <div class="topic-card">
+          <strong class="err">Assuntos para reforço (erros e em branco)</strong>
+          <div id="topicsWrong" class="hint">Nenhuma pendência registrada.</div>
+        </div>
+      </div>
+
       <div class="section">
-        <h3>Fila de Reforço (Erros e Questões em Branco)</h3>
+        <h3>Detalhamento por Questão (Resultado Completo)</h3>
+        <div class="filter-row no-print">
+          <select id="filterStatus">
+            <option value="ALL">Todas as questões</option>
+            <option value="ERR">Apenas erros</option>
+            <option value="BLANK">Apenas em branco</option>
+            <option value="OK">Apenas acertos</option>
+          </select>
+          <select id="filterSubject">
+            <option value="ALL">Todas as matérias</option>
+            <option value="Matemática">Matemática</option>
+            <option value="Linguagens">Linguagens</option>
+            <option value="Física">Física</option>
+            <option value="Química">Química</option>
+            <option value="Biologia">Biologia</option>
+          </select>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Q.</th>
+              <th>Matéria</th>
+              <th>Assunto</th>
+              <th>Nível</th>
+              <th>Marcou</th>
+              <th>Gabarito</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="detailTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>Fila de Reforço (Prioridade de Estudo)</h3>
         <div id="reinforcementList" class="hint">Nenhuma pendência registrada.</div>
       </div>
     </section>
@@ -273,13 +332,26 @@
         </thead>
         <tbody id="studentsTableBody"></tbody>
       </table>
-      <p class="hint">Dica: o bloqueio por PIN impede alterações na tela, mas como o site é estático no GitHub Pages, não substitui autenticação de servidor.</p>
+      <p class="hint">Observação: o bloqueio por PIN evita alterações acidentais na tela, mas como o site é estático no GitHub Pages, não substitui autenticação de servidor.</p>
     </section>
 
-    <!-- GABARITO (SOMENTE MODO PROFESSOR) -->
+    <!-- CONFIGURAÇÃO DE ASSUNTOS E GABARITO OFICIAL (SOMENTE PROFESSOR) -->
+    <section id="examConfigPanel" class="panel hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <h3 style="margin:0;">Assuntos, Níveis e Gabarito Oficial (Somente Professor)</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="newExamName" type="text" placeholder="Ex.: SSA2 - Simulado 1" />
+          <input id="newExamDate" type="text" placeholder="Data (ex.: 25/10/2026)" style="width:160px" />
+          <button id="btnAddExam" class="primary" type="button">Criar Simulado</button>
+        </div>
+      </div>
+      <div id="examConfigGrid" class="gabarito-grid"></div>
+    </section>
+
+    <!-- RESPOSTAS DO ALUNO (SOMENTE PROFESSOR) -->
     <section id="gabaritoPanel" class="panel hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <h3 style="margin:0;">Preenchimento de Gabarito (Somente Professor)</h3>
+        <h3 style="margin:0;">Respostas do Aluno (Somente Professor)</h3>
         <span class="hint" id="gabaritoTarget"></span>
       </div>
       <div id="gabaritoGrid" class="gabarito-grid"></div>
@@ -287,30 +359,52 @@
   </main>
 
   <script>
-    const STORAGE_KEY = "simulastats_oficina_v2";
-    const PROFESSOR_PIN = "2026"; // Altere aqui se desejar outra senha
-
+    const STORAGE_KEY = "simulastats_oficina_v3";
+    const DEFAULT_PIN = "2026";
     const SUBJECTS = ["Matemática", "Linguagens", "Física", "Química", "Biologia"];
-    const QUESTIONS = Array.from({ length: 46 }, (_, i) => {
-      const n = i + 1;
-      const subject = n <= 14 ? "Matemática" : SUBJECTS[1 + (Math.floor((n - 15) / 8) % 4)];
-      const diff = n % 6 === 0 ? "D" : (n % 2 === 0 ? "M" : "F");
-      const key = ["A", "B", "C", "D", "E"][n % 5];
-      return { n, subject, diff, key };
-    });
+    const DEFAULT_TOPICS = {
+      "Matemática": ["Funções", "Geometria Plana", "Probabilidade", "Trigonometria"],
+      "Linguagens": ["Interpretação", "Figuras de Linguagem", "Gramática", "Literatura"],
+      "Física": ["Cinemática", "Dinâmica", "Termologia", "Óptica"],
+      "Química": ["Estequiometria", "Ligações", "Soluções", "Termoquímica"],
+      "Biologia": ["Ecologia", "Citologia", "Genética", "Fisiologia"]
+    };
+
+    function buildDefaultQuestions() {
+      return Array.from({ length: 46 }, (_, i) => {
+        const n = i + 1;
+        const subject = n <= 14 ? "Matemática" : SUBJECTS[1 + (Math.floor((n - 15) / 8) % 4)];
+        const diff = n % 6 === 0 ? "D" : (n % 2 === 0 ? "M" : "F");
+        const key = ["A", "B", "C", "D", "E"][n % 5];
+        const topicList = DEFAULT_TOPICS[subject];
+        const topic = topicList[n % topicList.length];
+        return { n, subject, diff, key, topic };
+      });
+    }
 
     function createDemoState() {
+      const questions = buildDefaultQuestions();
       const demoAnswers = {};
-      QUESTIONS.forEach((q, idx) => {
+      questions.forEach((q, idx) => {
         if (idx < 40) demoAnswers[q.n] = q.key;
         else if (idx < 46) demoAnswers[q.n] = q.key === "A" ? "B" : "A";
       });
       return {
         isProfessor: false,
+        pin: DEFAULT_PIN,
         activeStudentId: "stu-1",
-        date: "18/09/2026",
+        activeExamId: "exam-1",
+        exams: [
+          { id: "exam-1", name: "SSA1 - Simulado 1", date: "18/09/2026", questions }
+        ],
         students: [
-          { id: "stu-1", name: "Ícaro Nascimento de Brito", reg: "58", className: "SSA1", answers: demoAnswers }
+          {
+            id: "stu-1",
+            name: "Ícaro Nascimento de Brito",
+            reg: "58",
+            className: "SSA1",
+            answersByExam: { "exam-1": demoAnswers }
+          }
         ]
       };
     }
@@ -320,8 +414,11 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return createDemoState();
         const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed.students) || parsed.students.length === 0) return createDemoState();
-        parsed.isProfessor = false; // sempre inicia bloqueado ao abrir
+        if (!Array.isArray(parsed.students) || !parsed.students.length || !Array.isArray(parsed.exams) || !parsed.exams.length) {
+          return createDemoState();
+        }
+        parsed.isProfessor = false;
+        parsed.pin = parsed.pin || DEFAULT_PIN;
         return parsed;
       } catch {
         return createDemoState();
@@ -333,8 +430,10 @@
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        pin: state.pin,
         activeStudentId: state.activeStudentId,
-        date: state.date,
+        activeExamId: state.activeExamId,
+        exams: state.exams,
         students: state.students
       }));
     }
@@ -343,10 +442,14 @@
       return state.students.find(s => s.id === state.activeStudentId) || state.students[0];
     }
 
+    function getActiveExam() {
+      return state.exams.find(e => e.id === state.activeExamId) || state.exams[0];
+    }
+
     function requireProfessor(actionLabel) {
       if (state.isProfessor) return true;
       const pin = prompt(`Ação restrita (${actionLabel}). Digite o PIN do professor:`);
-      if (pin === PROFESSOR_PIN) {
+      if (pin === state.pin) {
         state.isProfessor = true;
         render();
         return true;
@@ -358,55 +461,73 @@
     function render() {
       saveState();
       const stu = getActiveStudent();
+      const exam = getActiveExam();
       const prof = state.isProfessor;
+      const answers = (stu.answersByExam && stu.answersByExam[exam.id]) || {};
 
       const lockBtn = document.getElementById("btnProfLock");
       lockBtn.textContent = prof ? "Modo Professor: Liberado" : "Modo Professor: Bloqueado";
       lockBtn.className = prof ? "lock-off" : "lock-on";
 
-      document.getElementById("btnToggleStudents").disabled = !prof;
-      document.getElementById("btnToggleGabarito").disabled = !prof;
-      document.getElementById("btnClearAnswers").disabled = !prof;
-      document.getElementById("btnResetDemo").disabled = !prof;
+      ["btnChangePin", "btnToggleStudents", "btnToggleExamConfig", "btnToggleGabarito", "btnClearAnswers", "btnResetDemo"].forEach(id => {
+        document.getElementById(id).disabled = !prof;
+      });
 
       if (!prof) {
-        document.getElementById("studentsPanel").classList.add("hidden");
-        document.getElementById("gabaritoPanel").classList.add("hidden");
+        ["studentsPanel", "examConfigPanel", "gabaritoPanel"].forEach(id => document.getElementById(id).classList.add("hidden"));
       }
 
-      const sel = document.getElementById("studentSelect");
-      sel.innerHTML = state.students.map(s =>
+      document.getElementById("studentSelect").innerHTML = state.students.map(s =>
         `<option value="${s.id}" ${s.id === stu.id ? "selected" : ""}>${s.name} (${s.className} · Reg. ${s.reg})</option>`
       ).join("");
 
+      document.getElementById("examSelect").innerHTML = state.exams.map(e =>
+        `<option value="${e.id}" ${e.id === exam.id ? "selected" : ""}>${e.name}</option>`
+      ).join("");
+
+      document.getElementById("bannerExam").textContent = exam.name.toUpperCase();
       document.getElementById("metaName").textContent = stu.name;
       document.getElementById("metaClass").textContent = stu.className;
       document.getElementById("metaReg").textContent = stu.reg;
-      document.getElementById("metaDate").textContent = state.date || "18/09/2026";
+      document.getElementById("metaDate").textContent = exam.date || "—";
 
       let right = 0, wrong = 0, blank = 0;
       const subjStats = Object.fromEntries(SUBJECTS.map(s => [s, { total: 0, right: 0 }]));
       const diffStats = { F: { total: 0, right: 0 }, M: { total: 0, right: 0 }, D: { total: 0, right: 0 } };
-      const pending = [];
+      const topicRight = new Map();
+      const topicIssues = new Map();
+      const details = [];
 
-      QUESTIONS.forEach(q => {
-        const ans = stu.answers?.[q.n] || "";
-        subjStats[q.subject].total++;
+      exam.questions.forEach(q => {
+        const ans = answers[q.n] || "";
+        const topic = (q.topic || "Geral").trim();
+        const subj = SUBJECTS.includes(q.subject) ? q.subject : "Matemática";
+        subjStats[subj].total++;
+        diffStats[q.diff] = diffStats[q.diff] || { total: 0, right: 0 };
         diffStats[q.diff].total++;
+
+        let status = "BLANK";
         if (!ans) {
           blank++;
-          pending.push(`Q${q.n} (${q.subject} · ${q.diff}) — Em branco`);
+          const key = `${subj} — ${topic}`;
+          topicIssues.set(key, (topicIssues.get(key) || 0) + 1);
         } else if (ans === q.key) {
           right++;
-          subjStats[q.subject].right++;
+          status = "OK";
+          subjStats[subj].right++;
           diffStats[q.diff].right++;
+          const key = `${subj} — ${topic}`;
+          topicRight.set(key, (topicRight.get(key) || 0) + 1);
         } else {
           wrong++;
-          pending.push(`Q${q.n} (${q.subject} · ${q.diff}) — Marcou ${ans}, gabarito ${q.key}`);
+          status = "ERR";
+          const key = `${subj} — ${topic}`;
+          topicIssues.set(key, (topicIssues.get(key) || 0) + 1);
         }
+        details.push({ q, ans, topic, subj, status });
       });
 
-      const total = QUESTIONS.length;
+      const total = exam.questions.length;
       const pct = total ? ((right / total) * 100).toFixed(1) : "0.0";
 
       document.getElementById("metaRate").textContent = `${pct}%`;
@@ -418,7 +539,7 @@
 
       document.getElementById("subjectBars").innerHTML = SUBJECTS.map(s => {
         const st = subjStats[s];
-        const share = ((st.total / total) * 100).toFixed(1);
+        const share = total ? ((st.total / total) * 100).toFixed(1) : "0.0";
         return `<div class="bar-row">
           <div class="bar-head"><span>${s}</span><span>${st.total} q. (${share}%) · ${st.right}/${st.total}</span></div>
           <div class="bar-track"><div class="bar-fill" style="width:${share}%"></div></div>
@@ -435,13 +556,42 @@
         </div>`;
       }).join("");
 
+      document.getElementById("topicsRight").innerHTML = topicRight.size
+        ? [...topicRight.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="pill ok" style="margin:2px">${k} (${v})</span>`).join(" ")
+        : "Nenhum acerto registrado.";
+
+      document.getElementById("topicsWrong").innerHTML = topicIssues.size
+        ? [...topicIssues.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="pill err" style="margin:2px">${k} (${v})</span>`).join(" ")
+        : "Nenhuma pendência registrada.";
+
+      const filterStatus = document.getElementById("filterStatus").value;
+      const filterSubject = document.getElementById("filterSubject").value;
+      const filtered = details.filter(d =>
+        (filterStatus === "ALL" || d.status === filterStatus) &&
+        (filterSubject === "ALL" || d.subj === filterSubject)
+      );
+
+      document.getElementById("detailTableBody").innerHTML = filtered.map(d => {
+        const label = d.status === "OK" ? "Acertou" : d.status === "ERR" ? "Errou" : "Em branco";
+        const cls = d.status === "OK" ? "ok" : d.status === "ERR" ? "err" : "blank";
+        return `<tr>
+          <td><strong>Q${d.q.n}</strong></td>
+          <td>${d.subj}</td>
+          <td>${d.topic}</td>
+          <td>${d.q.diff}</td>
+          <td>${d.ans || "—"}</td>
+          <td>${d.q.key}</td>
+          <td><span class="pill ${cls}">${label}</span></td>
+        </tr>`;
+      }).join("");
+
+      const pending = details.filter(d => d.status !== "OK");
       document.getElementById("reinforcementList").innerHTML = pending.length
-        ? pending.slice(0, 15).join(" · ") + (pending.length > 15 ? ` (+${pending.length - 15} itens)` : "")
+        ? pending.map(d => `Q${d.q.n} (${d.subj} · ${d.topic} · ${d.q.diff} — ${d.status === "BLANK" ? "em branco" : `marcou ${d.ans}, gabarito ${d.q.key}`})`).join(" · ")
         : "Nenhuma pendência registrada.";
 
       // Tabela de alunos
-      const tbody = document.getElementById("studentsTableBody");
-      tbody.innerHTML = state.students.map(s => `
+      document.getElementById("studentsTableBody").innerHTML = state.students.map(s => `
         <tr>
           <td>${s.name}</td>
           <td>${s.reg}</td>
@@ -453,12 +603,33 @@
         </tr>
       `).join("");
 
-      // Gabarito
-      document.getElementById("gabaritoTarget").textContent = `Editando: ${stu.name} (${stu.className} · Reg. ${stu.reg})`;
-      document.getElementById("gabaritoGrid").innerHTML = QUESTIONS.map(q => {
-        const current = stu.answers?.[q.n] || "";
+      // Configuração de assuntos e gabarito oficial
+      document.getElementById("examConfigGrid").innerHTML = exam.questions.map(q => `
+        <div class="q-card">
+          <div class="q-top"><strong>Q${q.n}</strong><small>Gabarito oficial</small></div>
+          <div class="q-fields">
+            <select onchange="updateQuestionConfig(${q.n}, 'subject', this.value)">
+              ${SUBJECTS.map(s => `<option value="${s}" ${q.subject === s ? "selected" : ""}>${s}</option>`).join("")}
+            </select>
+            <select onchange="updateQuestionConfig(${q.n}, 'diff', this.value)">
+              ${["F", "M", "D"].map(d => `<option value="${d}" ${q.diff === d ? "selected" : ""}>Nível ${d}</option>`).join("")}
+            </select>
+          </div>
+          <input class="q-topic" type="text" value="${(q.topic || "").replace(/"/g, """)}" placeholder="Assunto da questão" onchange="updateQuestionConfig(${q.n}, 'topic', this.value)" />
+          <div class="opts">
+            ${["A", "B", "C", "D", "E"].map(opt =>
+              `<button type="button" class="${q.key === opt ? "active" : ""}" onclick="updateQuestionConfig(${q.n}, 'key', '${opt}')">${opt}</button>`
+            ).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      // Respostas do aluno
+      document.getElementById("gabaritoTarget").textContent = `Aluno: ${stu.name} (${stu.className} · Reg. ${stu.reg}) — ${exam.name}`;
+      document.getElementById("gabaritoGrid").innerHTML = exam.questions.map(q => {
+        const current = answers[q.n] || "";
         return `<div class="q-card">
-          <strong>Q${q.n}</strong> <small>(${q.diff})</small>
+          <div class="q-top"><strong>Q${q.n}</strong><small>${q.subject} · ${q.topic || "Geral"}</small></div>
           <div class="opts">
             ${["A", "B", "C", "D", "E"].map(opt =>
               `<button type="button" class="${current === opt ? "active" : ""}" onclick="setAnswer(${q.n}, '${opt}')">${opt}</button>`
@@ -468,11 +639,22 @@
       }).join("");
     }
 
+    window.updateQuestionConfig = function(n, field, value) {
+      if (!requireProfessor("editar assuntos/gabarito")) return;
+      const exam = getActiveExam();
+      const q = exam.questions.find(item => item.n === n);
+      if (!q) return;
+      q[field] = value;
+      render();
+    };
+
     window.setAnswer = function(n, opt) {
-      if (!requireProfessor("editar gabarito")) return;
+      if (!requireProfessor("registrar resposta do aluno")) return;
       const stu = getActiveStudent();
-      stu.answers = stu.answers || {};
-      stu.answers[n] = stu.answers[n] === opt ? "" : opt;
+      const exam = getActiveExam();
+      stu.answersByExam = stu.answersByExam || {};
+      stu.answersByExam[exam.id] = stu.answersByExam[exam.id] || {};
+      stu.answersByExam[exam.id][n] = stu.answersByExam[exam.id][n] === opt ? "" : opt;
       render();
     };
 
@@ -505,19 +687,61 @@
       }
     });
 
+    document.getElementById("btnChangePin").addEventListener("click", () => {
+      if (!requireProfessor("trocar PIN")) return;
+      const nextPin = prompt("Digite o novo PIN do professor (mínimo 4 caracteres):");
+      if (!nextPin) return;
+      if (nextPin.trim().length < 4) {
+        alert("Use pelo menos 4 caracteres.");
+        return;
+      }
+      state.pin = nextPin.trim();
+      saveState();
+      alert("PIN atualizado com sucesso.");
+    });
+
     document.getElementById("studentSelect").addEventListener("change", (e) => {
       state.activeStudentId = e.target.value;
       render();
     });
+
+    document.getElementById("examSelect").addEventListener("change", (e) => {
+      state.activeExamId = e.target.value;
+      render();
+    });
+
+    document.getElementById("filterStatus").addEventListener("change", render);
+    document.getElementById("filterSubject").addEventListener("change", render);
 
     document.getElementById("btnToggleStudents").addEventListener("click", () => {
       if (!requireProfessor("cadastro de alunos")) return;
       document.getElementById("studentsPanel").classList.toggle("hidden");
     });
 
+    document.getElementById("btnToggleExamConfig").addEventListener("click", () => {
+      if (!requireProfessor("assuntos e gabarito")) return;
+      document.getElementById("examConfigPanel").classList.toggle("hidden");
+    });
+
     document.getElementById("btnToggleGabarito").addEventListener("click", () => {
-      if (!requireProfessor("preencher gabarito")) return;
+      if (!requireProfessor("respostas do aluno")) return;
       document.getElementById("gabaritoPanel").classList.toggle("hidden");
+    });
+
+    document.getElementById("btnAddExam").addEventListener("click", () => {
+      if (!requireProfessor("criar simulado")) return;
+      const name = document.getElementById("newExamName").value.trim();
+      const date = document.getElementById("newExamDate").value.trim() || "—";
+      if (!name) {
+        alert("Informe o nome do simulado.");
+        return;
+      }
+      const id = "exam-" + Date.now();
+      state.exams.push({ id, name, date, questions: buildDefaultQuestions() });
+      state.activeExamId = id;
+      document.getElementById("newExamName").value = "";
+      document.getElementById("newExamDate").value = "";
+      render();
     });
 
     document.getElementById("studentForm").addEventListener("submit", (e) => {
@@ -535,7 +759,7 @@
         document.getElementById("btnSaveStudent").textContent = "Adicionar Aluno";
       } else {
         const id = "stu-" + Date.now();
-        state.students.push({ id, name, reg, className, answers: {} });
+        state.students.push({ id, name, reg, className, answersByExam: {} });
         state.activeStudentId = id;
       }
       e.target.reset();
@@ -545,8 +769,10 @@
     document.getElementById("btnClearAnswers").addEventListener("click", () => {
       if (!requireProfessor("limpar respostas")) return;
       const stu = getActiveStudent();
-      if (!confirm(`Limpar todas as respostas de ${stu.name}?`)) return;
-      stu.answers = {};
+      const exam = getActiveExam();
+      if (!confirm(`Limpar respostas de ${stu.name} em ${exam.name}?`)) return;
+      stu.answersByExam = stu.answersByExam || {};
+      stu.answersByExam[exam.id] = {};
       render();
     });
 
@@ -555,13 +781,22 @@
       if (!confirm("Substituir os dados atuais pelo exemplo de demonstração?")) return;
       const demo = createDemoState();
       state.students = demo.students;
+      state.exams = demo.exams;
       state.activeStudentId = demo.activeStudentId;
+      state.activeExamId = demo.activeExamId;
       state.isProfessor = true;
       render();
     });
 
     document.getElementById("btnExportJson").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify({ activeStudentId: state.activeStudentId, date: state.date, students: state.students }, null, 2)], { type: "application/json" });
+      const payload = {
+        pin: state.pin,
+        activeStudentId: state.activeStudentId,
+        activeExamId: state.activeExamId,
+        exams: state.exams,
+        students: state.students
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = "simulastats-backup.json";
@@ -574,10 +809,14 @@
       if (!requireProfessor("importar JSON")) { e.target.value = ""; return; }
       try {
         const data = JSON.parse(await file.text());
-        if (!Array.isArray(data.students) || !data.students.length) throw new Error();
+        if (!Array.isArray(data.students) || !data.students.length || !Array.isArray(data.exams) || !data.exams.length) {
+          throw new Error();
+        }
         state.students = data.students;
+        state.exams = data.exams;
+        state.pin = data.pin || state.pin;
         state.activeStudentId = data.activeStudentId || data.students[0].id;
-        state.date = data.date || state.date;
+        state.activeExamId = data.activeExamId || data.exams[0].id;
         render();
         alert("Backup importado com sucesso.");
       } catch {
