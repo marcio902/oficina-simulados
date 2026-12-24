@@ -234,6 +234,7 @@
       <button id="btnChangePin" class="no-print" type="button">Trocar PIN</button>
       <button id="btnToggleStudents" class="no-print" type="button">Alunos</button>
       <button id="btnToggleExamConfig" class="no-print" type="button">Assuntos e Gabarito</button>
+      <button id="btnStudentMode" class="no-print" type="button">Modo Aluno: Preencher</button>
       <button id="btnToggleGabarito" class="primary no-print" type="button">Respostas do Aluno</button>
       <button id="btnExportJson" class="no-print" type="button">Exportar JSON</button>
       <label class="no-print" style="border:1px solid var(--border);border-radius:8px;padding:7px 11px;font-weight:600;cursor:pointer;">
@@ -467,6 +468,7 @@
     }
 
     let state = loadState();
+    let studentAnswerMode = false;
     let editingStudentId = null;
     let pendingPinCallback = null;
     let pinModalMode = "unlock";
@@ -565,12 +567,22 @@
       lockBtn.textContent = prof ? "Modo Professor: Liberado" : "Modo Professor: Bloqueado";
       lockBtn.className = prof ? "lock-off" : "lock-on";
 
-      ["btnChangePin", "btnToggleStudents", "btnToggleExamConfig", "btnToggleGabarito", "btnClearAnswers", "btnResetDemo"].forEach(id => {
+      const stuModeBtn = document.getElementById("btnStudentMode");
+      stuModeBtn.textContent = studentAnswerMode ? "Modo Aluno: Ativo" : "Modo Aluno: Preencher";
+      stuModeBtn.className = studentAnswerMode ? "lock-off no-print" : "no-print";
+      ["btnChangePin", "btnToggleStudents", "btnToggleExamConfig", "btnClearAnswers", "btnResetDemo"].forEach(id => {
+        document.getElementById(id).disabled = !prof;
+      });
+      document.getElementById("btnToggleGabarito").disabled = !(prof || studentAnswerMode);
+      if (false) {
         document.getElementById(id).disabled = !prof;
       });
 
       if (!prof) {
-        ["studentsPanel", "examConfigPanel", "gabaritoPanel"].forEach(id => document.getElementById(id).classList.add("hidden"));
+        ["studentsPanel", "examConfigPanel"].forEach(id => document.getElementById(id).classList.add("hidden"));
+        if (!studentAnswerMode) {
+          document.getElementById("gabaritoPanel").classList.add("hidden");
+        }
       }
 
       document.getElementById("studentSelect").innerHTML = state.students.map(s =>
@@ -718,7 +730,8 @@
         </div>
       `).join("");
 
-      document.getElementById("gabaritoTarget").textContent = `Aluno: ${stu.name} (${stu.className} · Reg. ${stu.reg}) — ${exam.name}`;
+      const roleLabel = prof ? "Modo Professor" : "Modo Aluno (guardado neste dispositivo)";
+      document.getElementById("gabaritoTarget").textContent = `Aluno: ${stu.name} (${stu.className} · Reg. ${stu.reg}) — ${exam.name} · ${roleLabel}`;
       document.getElementById("gabaritoGrid").innerHTML = exam.questions.map(q => {
         const current = answers[q.n] || "";
         return `<div class="q-card">
@@ -742,7 +755,10 @@
     };
 
     window.setAnswer = function(n, opt) {
-      if (!requireProfessor("registrar resposta do aluno")) return;
+      if (!state.isProfessor && !studentAnswerMode) {
+        requireProfessor("registrar resposta do aluno");
+        return;
+      }
       const stu = getActiveStudent();
       const exam = getActiveExam();
       stu.answersByExam = stu.answersByExam || {};
@@ -813,8 +829,19 @@
       document.getElementById("examConfigPanel").classList.toggle("hidden");
     });
 
+    document.getElementById("btnStudentMode").addEventListener("click", () => {
+      studentAnswerMode = !studentAnswerMode;
+      if (studentAnswerMode) {
+        document.getElementById("gabaritoPanel").classList.remove("hidden");
+      }
+      render();
+    });
+
     document.getElementById("btnToggleGabarito").addEventListener("click", () => {
-      if (!requireProfessor("respostas do aluno")) return;
+      if (!state.isProfessor && !studentAnswerMode) {
+        requireProfessor("respostas do aluno");
+        return;
+      }
       document.getElementById("gabaritoPanel").classList.toggle("hidden");
     });
 
