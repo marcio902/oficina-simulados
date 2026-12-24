@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SimulaStats — Análise de Simulados (Visão do Aluno)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            ink: '#0f172a',
+            navy: '#14284b',
+            slatepaper: '#eef1f4'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body { font-family: 'Inter', system-ui, sans-serif; background: #eef1f4; color: #0f172a; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .report-sheet {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
+    }
+    .report-banner {
+      background: linear-gradient(90deg, #102444 0%, #1d3b6b 100%);
+      color: #ffffff;
+    }
+    .brand-logo-slot {
+      display: inline-flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 0.25rem 0.5rem;
+      line-height: 1;
+    }
+    .brand-logo-slot svg,
+    .brand-logo-slot img {
+      height: 34px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+    .report-section-title {
+      background: #f1f5f9;
+      border-left: 4px solid #14284b;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.45rem 0.75rem;
+    }
+    .mini-grid-table th, .mini-grid-table td {
+      border: 1px solid #e2e8f0;
+      padding: 0.3rem 0.45rem;
+      font-size: 0.72rem;
+    }
+    .mini-grid-table th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .no-print { display: none !important; }
+      .report-sheet {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        margin-bottom: 10mm !important;
+        break-after: page;
+      }
+      .report-sheet:last-child { break-after: auto; }
+      .avoid-break { break-inside: avoid; }
+      main { max-width: 100% !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- Barra de Ferramentas Superior (não sai na impressão) -->
+  <div class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-300 no-print">
+    <div class="max-w-[1220px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-[#14284b] text-white font-extrabold text-xs">SS</span>
+        <div class="leading-tight">
+          <div class="text-sm font-extrabold text-slate-900">SimulaStats · Relatório Individual</div>
+          <div class="text-[11px] text-slate-500">Visão exclusiva do aluno (sem comparação com turma)</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <select id="examSwitchSelect" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800"></select>
+        <button id="btnToggleSheet" type="button" class="px-3 py-1.5 rounded-lg bg-[#14284b] text-white text-xs font-semibold hover:bg-[#1d3b6b] transition">
+          Preencher Gabarito
+        </button>
+        <button id="btnSaveLocal" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 transition">
+          Salvar
+        </button>
+        <button id="btnExportJson" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 transition">
+          Exportar JSON
+        </button>
+        <button id="btnResetSample" type="button" class="px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold hover:bg-amber-100 transition">
+          Resetar Exemplo
+        </button>
+        <button id="btnPrintReport" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition">
+          Imprimir / PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-lg bg-[#102444] text-white text-xs font-semibold shadow-lg no-print"></div>
+
+  <main class="max-w-[1220px] mx-auto px-3 sm:px-6 py-5 space-y-6">
+    <!-- Painel Colapsável de Preenchimento de Gabarito -->
+    <section id="answerDrawer" class="report-sheet rounded-md overflow-hidden hidden no-print">
+      <div class="report-banner px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="brand-logo-slot" data-logo-slot></div>
+          <span class="text-xs font-extrabold tracking-wider uppercase">Preenchimento de Gabarito do Aluno (A–E ou Branco)</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="cursor-pointer px-2.5 py-1 rounded bg-white/15 hover:bg-white/25 text-[11px] font-semibold transition">
+            Trocar Logo
+            <input id="logoUploadInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+          </label>
+          <button id="btnResetLogo" type="button" class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] font-semibold transition">
+            Logo Padrão
+          </button>
+          <button id="btnCloseSheet" type="button" class="text-xs font-semibold underline ml-1">Fechar</button>
+        </div>
+      </div>
+      <div class="p-4 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Nome do Aluno</label>
+            <input id="inputStudentName" type="text" class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-medium" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Turma</label>
+            <input id="inputStudentClass" type="text" class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-medium" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Registro / Nº</label>
+            <input id="inputStudentReg" type="text" class="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs font-medium" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Simulado</label>
+            <select id="drawerExamSelect" class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold"></select>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2 bg-slate-50 border border-slate-200 rounded p-2.5">
+          <input id="batchSeqInput" type="text" placeholder="Colar sequência (ex: DCCBDBCADCCAD... ou 29A 31C) — deixe vazio ou '-' para branco" class="flex-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono uppercase" />
+          <button id="btnApplySeq" type="button" class="px-3 py-1.5 rounded bg-slate-800 text-white text-xs font-semibold">Aplicar</button>
+          <button id="btnClearSeq" type="button" class="px-3 py-1.5 rounded border border-slate-300 bg-white text-slate-700 text-xs font-semibold">Limpar Tudo</button>
+        </div>
+
+        <div id="drawerGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 max-h-96 overflow-y-auto pr-1"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+          <span id="drawerCount" class="text-xs font-semibold text-slate-600 tabular-nums">0/46 marcadas</span>
+          <button id="btnRecalculateNow" type="button" class="px-4 py-2 rounded bg-[#14284b] text-white text-xs font-bold hover:bg-[#1d3b6b]">
+            Recalcular e Atualizar Relatório
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FOLHA 1: CABEÇALHO, RESUMO & MATRIZES ==================== -->
+    <article class="report-sheet rounded-md overflow-hidden">
+      <!-- Faixa Institucional -->
+      <div class="report-banner px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="brand-logo-slot" data-logo-slot></div>
+          <div class="text-sm sm:text-base font-extrabold tracking-wide uppercase">Análise de Simulados</div>
+        </div>
+        <div id="bannerExamBadge" class="text-xs font-bold tracking-wider uppercase bg-white/15 px-3 py-1 rounded-sm">
+          SSA1 - Simulado 1
+        </div>
+      </div>
+
+      <!-- Grid de Metadados -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 border-b border-slate-300 text-xs">
+        <div class="p-2.5 border-r border-b lg:border-b-0 border-slate-200 col-span-2">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Nome</div>
+          <div id="metaName" class="font-extrabold text-slate-900 text-sm">Ícaro Nascimento de Brito</div>
+        </div>
+        <div class="p-2.5 border-r border-b lg:border-b-0 border-slate-200">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Turma / Reg.</div>
+          <div id="metaClass" class="font-bold text-slate-800 tabular-nums">SSA1 · Nº 58</div>
+        </div>
+        <div class="p-2.5 border-r border-slate-200">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Simulado</div>
+          <div id="metaExam" class="font-bold text-slate-800">SSA1 - Simulado 1</div>
+        </div>
+        <div class="p-2.5 border-r border-slate-200">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Data</div>
+          <div id="metaDate" class="font-bold text-slate-800 tabular-nums">18/09/2026</div>
+        </div>
+        <div class="p-2.5">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Aproveitamento</div>
+          <div id="metaRate" class="font-black text-emerald-700 text-sm tabular-nums">87,0%</div>
+        </div>
+      </div>
+
+      <!-- Faixa Superior de KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 border-b border-slate-300 divide-x divide-slate-200 text-center tabular-nums">
+        <div class="p-3">
+          <div class="text-[10px] font-bold uppercase text-slate-500">Total de Questões</div>
+          <div id="kpiTotal" class="text-xl font-black text-slate-900 mt-0.5">46</div>
+        </div>
+        <div class="p-3 bg-emerald-50/40">
+          <div class="text-[10px] font-bold uppercase text-emerald-700">Acertos</div>
+          <div id="kpiCorrect" class="text-xl font-black text-emerald-700 mt-0.5">40</div>
+        </div>
+        <div class="p-3 bg-rose-50/40">
+          <div class="text-[10px] font-bold uppercase text-rose-700">Erros</div>
+          <div id="kpiWrong" class="text-xl font-black text-rose-700 mt-0.5">6</div>
+        </div>
+        <div class="p-3 bg-slate-50">
+          <div class="text-[10px] font-bold uppercase text-slate-600">Em Branco</div>
+          <div id="kpiBlank" class="text-xl font-black text-slate-700 mt-0.5">0</div>
+        </div>
+        <div class="p-3 col-span-2 sm:col-span-1">
+          <div class="text-[10px] font-bold uppercase text-[#14284b]">Percentual</div>
+          <div id="kpiPct" class="text-xl font-black text-[#14284b] mt-0.5">87,0%</div>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-5">
+        <!-- Composição do Simulado & Composição da Dificuldade -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 avoid-break">
+          <div class="border border-slate-200 rounded-sm p-3">
+            <div class="report-section-title mb-2.5">Composição do Simulado (por Matéria)</div>
+            <div id="compositionSubjectBars" class="space-y-2"></div>
+          </div>
+          <div class="border border-slate-200 rounded-sm p-3">
+            <div class="report-section-title mb-2.5">Composição da Dificuldade (F / M / D)</div>
+            <div id="compositionDiffBars" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Níveis de Dificuldade por Matéria -->
+        <div class="border border-slate-200 rounded-sm p-3 avoid-break">
+          <div class="report-section-title mb-2.5">Níveis de Dificuldade por Matéria (Barras Empilhadas: Certas / Erradas / Branco)</div>
+          <div id="diffBySubjectGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
+        </div>
+
+        <!-- Acertos e Erros por Matéria + Matriz F/M/D -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 avoid-break">
+          <div class="lg:col-span-7 border border-slate-200 rounded-sm p-3">
+            <div class="report-section-title mb-2">Acertos e Erros por Matéria</div>
+            <canvas id="canvasSubjectCompare" class="w-full h-56"></canvas>
+          </div>
+          <div class="lg:col-span-5 border border-slate-200 rounded-sm p-3">
+            <div class="report-section-title mb-2">Acertos e Erros por Dificuldade e Matéria</div>
+            <div class="overflow-x-auto">
+              <table class="w-full mini-grid-table text-center tabular-nums">
+                <thead>
+                  <tr>
+                    <th class="text-left">Matéria</th>
+                    <th>F (C/E/B)</th>
+                    <th>M (C/E/B)</th>
+                    <th>D (C/E/B)</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody id="matrixDiffSubjectBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fila de Reforço Sugerida -->
+        <div class="border border-slate-200 rounded-sm p-3 avoid-break">
+          <div class="report-section-title mb-2.5">Fila de Reforço Sugerida (Prioridade Individual)</div>
+          <div id="reinforcementList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
+      </div>
+    </article>
+
+    <!-- ==================== FOLHA 2: BLOCOS POR MATÉRIA ==================== -->
+    <article class="report-sheet rounded-md overflow-hidden">
+      <div class="report-banner px-5 py-2.5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="brand-logo-slot" data-logo-slot></div>
+          <span class="text-xs font-extrabold tracking-wider uppercase">Resultados por Matéria — Dificuldade e Assuntos</span>
+        </div>
+        <span class="text-[11px] opacity-85">Diagnóstico Individual</span>
+      </div>
+      <div class="p-4 sm:p-5">
+        <div id="subjectCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </article>
+
+    <!-- ==================== FOLHA 3: HISTÓRICO & DETALHAMENTO ==================== -->
+    <article class="report-sheet rounded-md overflow-hidden">
+      <div class="report-banner px-5 py-2.5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="brand-logo-slot" data-logo-slot></div>
+          <span class="text-xs font-extrabold tracking-wider uppercase">Evolução Individual e Detalhamento Questão por Questão</span>
+        </div>
+        <span class="text-[11px] opacity-85">Sem Comparação com Turma</span>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-5">
+        <!-- Histórico de Evolução -->
+        <div class="border border-slate-200 rounded-sm p-3 avoid-break">
+          <div class="report-section-title mb-2">Histórico de Evolução entre Simulados (Individual)</div>
+          <canvas id="canvasEvolution" class="w-full h-52"></canvas>
+        </div>
+
+        <!-- Detalhamento Questão por Questão em Múltiplas Colunas -->
+        <div class="border border-slate-200 rounded-sm p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 no-print">
+            <div class="report-section-title flex-1">Detalhamento Questão por Questão</div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <select id="qFilterStatus" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-semibold">
+                <option value="ALL">Todas</option>
+                <option value="CERTA">Certas</option>
+                <option value="ERRADA">Erradas</option>
+                <option value="BRANCO">Em Branco</option>
+              </select>
+              <select id="qFilterSubject" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-semibold">
+                <option value="ALL">Todas as Matérias</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="questionsMultiCol" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'simulastats_pdf_report_v1';
+    const LOGO_STORAGE_KEY = 'simulastats_custom_logo_v1';
+    const SUBJECT_ORDER = ['Matemática', 'Linguagens', 'Física', 'Química', 'Biologia'];
+    const OPTIONS = ['A', 'B', 'C', 'D', 'E'];
+
+    // Inline SVG matching "Oficina de ESTUDOS" (yellow house + navy gear + typography)
+    const DEFAULT_LOGO_SVG = `
+      <svg viewBox="0 0 360 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Oficina de ESTUDOS">
+        <!-- Casa amarela -->
+        <path d="M12 52 L56 12 L100 52 L100 98 Q100 106 92 106 L74 106 Q68 106 68 100 Q68 95 74 95 L88 95 L88 57 L56 27 L24 57 L24 95 L38 95 Q44 95 44 100 Q44 106 38 106 L20 106 Q12 106 12 98 Z" fill="#f5b800"/>
+        <!-- Engrenagem azul-marinho -->
+        <g fill="#0b2396" transform="translate(56,64)">
+          <circle cx="0" cy="0" r="17"/>
+          <rect x="-5" y="-27" width="10" height="10" rx="2"/>
+          <rect x="-5" y="17" width="10" height="10" rx="2"/>
+          <rect x="-27" y="-5" width="10" height="10" rx="2"/>
+          <rect x="17" y="-5" width="10" height="10" rx="2"/>
+          <rect x="-21" y="-21" width="10" height="10" rx="2" transform="rotate(45 -16 -16)"/>
+          <rect x="11" y="11" width="10" height="10" rx="2" transform="rotate(45 16 16)"/>
+          <rect x="11" y="-21" width="10" height="10" rx="2" transform="rotate(-45 16 -16)"/>
+          <rect x="-21" y="11" width="10" height="10" rx="2" transform="rotate(-45 -16 16)"/>
+          <circle cx="0" cy="0" r="7.5" fill="#ffffff"/>
+        </g>
+        <!-- Texto institucional -->
+        <text x="116" y="48" fill="#0b2396" font-family="Inter, system-ui, sans-serif" font-size="34" font-weight="400" letter-spacing="-0.5">Oficina de</text>
+        <text x="114" y="94" fill="#0b2396" font-family="Inter, system-ui, sans-serif" font-size="42" font-weight="900" letter-spacing="0.5">ESTUDOS</text>
+      </svg>
+    `;
+
+    function getCustomLogo() {
+      try {
+        return localStorage.getItem(LOGO_STORAGE_KEY) || '';
+      } catch {
+        return '';
+      }
+    }
+
+    function setCustomLogo(dataUrl) {
+      try {
+        if (dataUrl) localStorage.setItem(LOGO_STORAGE_KEY, dataUrl);
+        else localStorage.removeItem(LOGO_STORAGE_KEY);
+      } catch {
+        toast('Não foi possível salvar a logo no navegador.');
+      }
+      renderLogos();
+    }
+
+    function renderLogos() {
+      const customLogo = getCustomLogo();
+      const markup = customLogo
+        ? `<img src="${esc(customLogo)}" alt="Logo do curso" />`
+        : DEFAULT_LOGO_SVG;
+      document.querySelectorAll('[data-logo-slot]').forEach(slot => {
+        slot.innerHTML = markup;
+      });
+    }
+
+    function createDefaultData() {
+      const baseQuestions = [
+        // Matemática (14)
+        [1, 'Matemática', 'Medidas e escala', 'F', 'D'],
+        [2, 'Matemática', 'Frações e soma de partes', 'M', 'C'],
+        [3, 'Matemática', 'Ano bissexto e lógica', 'M', 'C'],
+        [4, 'Matemática', 'Notação científica / valor posicional', 'M', 'D'],
+        [5, 'Matemática', 'Sistemas de equações', 'M', 'B'],
+        [6, 'Matemática', 'Números decimais (ordem)', 'F', 'D'],
+        [7, 'Matemática', 'Proporção e comparação', 'M', 'C'],
+        [8, 'Matemática', 'Algarismos romanos', 'F', 'A'],
+        [9, 'Matemática', 'Função afim', 'M', 'B'],
+        [10, 'Matemática', 'Combinatória e números primos', 'M', 'C'],
+        [11, 'Matemática', 'Cálculo de tempo', 'F', 'C'],
+        [12, 'Matemática', 'Aproximação numérica', 'F', 'C'],
+        [13, 'Matemática', 'Valor posicional', 'F', 'A'],
+        [14, 'Matemática', 'Ordem de grandeza', 'M', 'D'],
+        // Linguagens (8)
+        [15, 'Linguagens', 'Sentido conotativo', 'M', 'E'],
+        [16, 'Linguagens', 'Interpretação (poesia)', 'F', 'D'],
+        [17, 'Linguagens', 'Interpretação textual', 'F', 'D'],
+        [18, 'Linguagens', 'Intertextualidade', 'M', 'D'],
+        [19, 'Linguagens', 'Publicidade e persuasão', 'M', 'B'],
+        [20, 'Linguagens', 'Funções da linguagem', 'M', 'D'],
+        [21, 'Linguagens', 'Leitura de imagem', 'M', 'E'],
+        [22, 'Linguagens', 'Crítica social', 'M', 'D'],
+        // Física (8)
+        [23, 'Física', 'Velocidade do som', 'F', 'C'],
+        [24, 'Física', 'MRU / encontro', 'M', 'D'],
+        [25, 'Física', 'Velocidade média', 'F', 'B'],
+        [26, 'Física', 'Gráfico posição x tempo', 'M', 'B'],
+        [27, 'Física', 'Movimento relativo', 'M', 'C'],
+        [28, 'Física', 'MRUV', 'M', 'A'],
+        [29, 'Física', 'Referencial e circuitos', 'M', 'B'],
+        [30, 'Física', 'Eletrodinâmica / inversão MRUV', 'D', 'A'],
+        // Biologia (8)
+        [31, 'Biologia', 'Doença celíaca', 'F', 'B'],
+        [32, 'Biologia', 'Vitaminas (A)', 'F', 'D'],
+        [33, 'Biologia', 'Transporte celular', 'M', 'B'],
+        [34, 'Biologia', 'Complexo golgiense', 'M', 'B'],
+        [35, 'Biologia', 'Mitocôndrias', 'M', 'B'],
+        [36, 'Biologia', 'Meiose (anáfase)', 'D', 'D'],
+        [37, 'Biologia', 'Mitose', 'F', 'B'],
+        [38, 'Biologia', 'Origem da vida', 'F', 'A'],
+        // Química (8)
+        [39, 'Química', 'Mudanças de estado físico', 'M', 'B'],
+        [40, 'Química', 'Mistura eutética', 'M', 'B'],
+        [41, 'Química', 'Estado físico e temperatura', 'F', 'D'],
+        [42, 'Química', 'Mudanças de estado / energia', 'D', 'C'],
+        [43, 'Química', 'Densidade e miscibilidade', 'F', 'C'],
+        [44, 'Química', 'Tipos de misturas', 'F', 'C'],
+        [45, 'Química', 'Separação de misturas', 'F', 'C'],
+        [46, 'Química', 'Decantação', 'M', 'B']
+      ].map(([number, subject, topic, difficulty, answer]) => ({ number, subject, topic, difficulty, answer }));
+
+      const wrong1 = { 29: 'A', 31: 'C', 33: 'D', 34: 'D', 36: 'C', 42: 'D' };
+      const answers1 = {};
+      baseQuestions.forEach(q => { answers1[q.number] = wrong1[q.number] || q.answer; });
+
+      const answers2 = {};
+      const wrong2 = { 29: 'A', 36: 'C' };
+      baseQuestions.forEach(q => { answers2[q.number] = wrong2[q.number] || q.answer; });
+
+      return {
+        student: { name: 'Ícaro Nascimento de Brito', className: 'SSA1', reg: '58' },
+        exams: [
+          { id: 'ssa1_1', title: 'SSA1 - Simulado 1', date: '18/09/2026', questions: baseQuestions, answers: answers1 },
+          { id: 'ssa1_2', title: 'SSA1 - Simulado 2', date: '22/11/2026', questions: baseQuestions, answers: answers2 }
+        ],
+        activeExamId: 'ssa1_1'
+      };
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultData();
+        const parsed = JSON.parse(raw);
+        if (!parsed.exams?.length) return createDefaultData();
+        return parsed;
+      } catch {
+        return createDefaultData();
+      }
+    }
+
+    let db = loadData();
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function esc(s = '') {
+      return String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+    }
+
+    function getActiveExam() {
+      return db.exams.find(e => e.id === db.activeExamId) || db.exams[0];
+    }
+
+    function computeExamStats(exam) {
+      const diff = {
+        F: { label: 'Fácil', total: 0, correct: 0, wrong: 0, blank: 0 },
+        M: { label: 'Médio', total: 0, correct: 0, wrong: 0, blank: 0 },
+        D: { label: 'Difícil', total: 0, correct: 0, wrong: 0, blank: 0 }
+      };
+      const subjects = {};
+      SUBJECT_ORDER.forEach(s => {
+        subjects[s] = {
+          name: s,
+          total: 0, correct: 0, wrong: 0, blank: 0,
+          diff: { F: [0, 0, 0], M: [0, 0, 0], D: [0, 0, 0] }, // [certas, erradas, branco]
+          topics: {}
+        };
+      });
+
+      let correct = 0, wrong = 0, blank = 0;
+      const items = exam.questions.map(q => {
+        const given = (exam.answers[q.number] || '').toUpperCase();
+        const official = (q.answer || '').toUpperCase();
+        let status = 'BRANCO';
+        if (!given) { blank++; diff[q.difficulty].blank++; }
+        else if (given === official) { correct++; diff[q.difficulty].correct++; status = 'CERTA'; }
+        else { wrong++; diff[q.difficulty].wrong++; status = 'ERRADA'; }
+        diff[q.difficulty].total++;
+
+        if (!subjects[q.subject]) {
+          subjects[q.subject] = { name: q.subject, total: 0, correct: 0, wrong: 0, blank: 0, diff: { F: [0, 0, 0], M: [0, 0, 0], D: [0, 0, 0] }, topics: {} };
+        }
+        const sb = subjects[q.subject];
+        sb.total++;
+        if (status === 'CERTA') { sb.correct++; sb.diff[q.difficulty][0]++; }
+        else if (status === 'ERRADA') { sb.wrong++; sb.diff[q.difficulty][1]++; }
+        else { sb.blank++; sb.diff[q.difficulty][2]++; }
+
+        if (!sb.topics[q.topic]) sb.topics[q.topic] = { topic: q.topic, diff: q.difficulty, total: 0, correct: 0, wrong: 0, blank: 0 };
+        sb.topics[q.topic].total++;
+        if (status === 'CERTA') sb.topics[q.topic].correct++;
+        else if (status === 'ERRADA') sb.topics[q.topic].wrong++;
+        else sb.topics[q.topic].blank++;
+
+        return { ...q, given, status };
+      });
+
+      const total = exam.questions.length;
+      const pct = total ? (correct / total) * 100 : 0;
+
+      const reinforcement = [];
+      Object.values(subjects).forEach(sb => {
+        Object.values(sb.topics).forEach(t => {
+          const issues = t.wrong + t.blank;
+          if (issues > 0) {
+            const acc = (t.correct / t.total) * 100;
+            const dWeight = t.diff === 'F' ? 20 : t.diff === 'M' ? 12 : 6;
+            const priority = (100 - acc) + issues * 15 + dWeight;
+            const goal = Math.min(25, Math.max(8, issues * 8 + (t.diff === 'F' ? 5 : 0)));
+            reinforcement.push({ subject: sb.name, ...t, issues, acc, priority, goal });
+          }
+        });
+      });
+      reinforcement.sort((a, b) => b.priority - a.priority);
+
+      return { total, correct, wrong, blank, pct, diff, subjects, items, reinforcement };
+    }
+
+    function renderAll() {
+      const exam = getActiveExam();
+      const st = computeExamStats(exam);
+
+      // Seletores
+      const optsHtml = db.exams.map(e => `<option value="${e.id}">${esc(e.title)}</option>`).join('');
+      document.getElementById('examSwitchSelect').innerHTML = optsHtml;
+      document.getElementById('examSwitchSelect').value = exam.id;
+      document.getElementById('drawerExamSelect').innerHTML = optsHtml;
+      document.getElementById('drawerExamSelect').value = exam.id;
+
+      // Metadados e KPIs
+      document.getElementById('bannerExamBadge').textContent = exam.title;
+      document.getElementById('metaName').textContent = db.student.name;
+      document.getElementById('metaClass').textContent = `${db.student.className} · Nº ${db.student.reg}`;
+      document.getElementById('metaExam').textContent = exam.title;
+      document.getElementById('metaDate').textContent = exam.date;
+      document.getElementById('metaRate').textContent = `${st.pct.toFixed(1)}%`;
+
+      document.getElementById('kpiTotal').textContent = st.total;
+      document.getElementById('kpiCorrect').textContent = st.correct;
+      document.getElementById('kpiWrong').textContent = st.wrong;
+      document.getElementById('kpiBlank').textContent = st.blank;
+      document.getElementById('kpiPct').textContent = `${st.pct.toFixed(1)}%`;
+
+      // Composição do Simulado
+      document.getElementById('compositionSubjectBars').innerHTML = SUBJECT_ORDER.map(name => {
+        const sb = st.subjects[name];
+        const share = st.total ? (sb.total / st.total) * 100 : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold tabular-nums mb-0.5">
+              <span>${esc(name)}</span>
+              <span>${sb.total} q. (${share.toFixed(1)}%)</span>
+            </div>
+            <div class="h-2 bg-slate-100 rounded-sm overflow-hidden">
+              <div class="h-full bg-[#14284b]" style="width:${share}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Composição da Dificuldade
+      document.getElementById('compositionDiffBars').innerHTML = ['F', 'M', 'D'].map(k => {
+        const d = st.diff[k];
+        const share = st.total ? (d.total / st.total) * 100 : 0;
+        const acc = d.total ? (d.correct / d.total) * 100 : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-[11px] font-semibold tabular-nums mb-0.5">
+              <span>${d.label} (${k}) — ${d.total} q. (${share.toFixed(1)}%)</span>
+              <span class="text-emerald-700">${d.correct}/${d.total} (${acc.toFixed(0)}%)</span>
+            </div>
+            <div class="h-2 bg-slate-100 rounded-sm overflow-hidden">
+              <div class="h-full bg-emerald-600" style="width:${acc}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Níveis de Dificuldade por Matéria (Barras Empilhadas)
+      document.getElementById('diffBySubjectGrid').innerHTML = SUBJECT_ORDER.map(name => {
+        const sb = st.subjects[name];
+        const rows = ['F', 'M', 'D'].map(k => {
+          const [c, e, b] = sb.diff[k];
+          const t = c + e + b || 1;
+          return `
+            <div class="space-y-0.5">
+              <div class="flex justify-between text-[10px] font-bold tabular-nums">
+                <span>${k}</span>
+                <span>${c}/${c + e + b}</span>
+              </div>
+              <div class="h-2.5 flex rounded-sm overflow-hidden bg-slate-100">
+                <div class="bg-emerald-600" style="width:${(c / t) * 100}%"></div>
+                <div class="bg-rose-600" style="width:${(e / t) * 100}%"></div>
+                <div class="bg-slate-400" style="width:${(b / t) * 100}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return `
+          <div class="border border-slate-200 rounded-sm p-2.5 space-y-2">
+            <div class="text-xs font-extrabold text-slate-900 border-b border-slate-100 pb-1">${esc(name)}</div>
+            ${rows}
+          </div>
+        `;
+      }).join('');
+
+      // Matriz F/M/D por Matéria
+      document.getElementById('matrixDiffSubjectBody').innerHTML = SUBJECT_ORDER.map(name => {
+        const sb = st.subjects[name];
+        const fmt = k => `${sb.diff[k][0]}/${sb.diff[k][1]}/${sb.diff[k][2]}`;
+        return `
+          <tr>
+            <td class="text-left font-bold">${esc(name)}</td>
+            <td>${fmt('F')}</td>
+            <td>${fmt('M')}</td>
+            <td>${fmt('D')}</td>
+            <td class="font-extrabold text-emerald-700">${sb.correct}/${sb.total}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Fila de Reforço Sugerida
+      const reinfEl = document.getElementById('reinforcementList');
+      if (!st.reinforcement.length) {
+        reinfEl.innerHTML = `<div class="col-span-full text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 p-3 rounded-sm">Excelente! Nenhum erro ou questão em branco neste simulado.</div>`;
+      } else {
+        reinfEl.innerHTML = st.reinforcement.slice(0, 6).map((r, i) => `
+          <div class="border border-slate-200 rounded-sm p-2.5 bg-slate-50/40">
+            <div class="flex items-center justify-between text-[10px] font-bold uppercase">
+              <span class="text-[#14284b]">#${i + 1} · ${esc(r.subject)} (${r.diff})</span>
+              <span class="text-rose-700 tabular-nums">${r.acc.toFixed(0)}%</span>
+            </div>
+            <div class="text-xs font-bold text-slate-900 mt-0.5">${esc(r.topic)}</div>
+            <div class="text-[11px] text-slate-600 mt-1 tabular-nums">
+              ${r.wrong} erro(s), ${r.blank} branco · Meta: <strong>${r.goal} exercícios</strong>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Blocos Individuais por Matéria
+      document.getElementById('subjectCardsGrid').innerHTML = SUBJECT_ORDER.map(name => {
+        const sb = st.subjects[name];
+        const acc = sb.total ? (sb.correct / sb.total) * 100 : 0;
+        const topicRows = Object.values(sb.topics).map(t => {
+          const tAcc = t.total ? (t.correct / t.total) * 100 : 0;
+          const cls = t.wrong + t.blank > 0 ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold';
+          return `
+            <tr>
+              <td class="text-left">${esc(t.topic)}</td>
+              <td class="text-center font-bold">${t.diff}</td>
+              <td class="text-center">${t.correct}</td>
+              <td class="text-center">${t.wrong + t.blank}</td>
+              <td class="text-right ${cls}">${tAcc.toFixed(0)}%</td>
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <div class="border border-slate-300 rounded-sm overflow-hidden avoid-break">
+            <div class="bg-slate-100 px-3 py-2 border-b border-slate-300 flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase text-[#14284b]">${esc(name)}</span>
+              <span class="text-xs font-extrabold tabular-nums text-slate-800">Total: ${sb.correct}/${sb.total} (${acc.toFixed(1)}%)</span>
+            </div>
+            <div class="p-3 space-y-2.5">
+              <div class="grid grid-cols-3 gap-1.5 text-center text-[11px] tabular-nums">
+                <div class="border border-slate-200 p-1 rounded-sm">Fácil: <strong>${sb.diff.F[0]}</strong>C / <strong>${sb.diff.F[1]}</strong>E</div>
+                <div class="border border-slate-200 p-1 rounded-sm">Médio: <strong>${sb.diff.M[0]}</strong>C / <strong>${sb.diff.M[1]}</strong>E</div>
+                <div class="border border-slate-200 p-1 rounded-sm">Difícil: <strong>${sb.diff.D[0]}</strong>C / <strong>${sb.diff.D[1]}</strong>E</div>
+              </div>
+              <table class="w-full mini-grid-table tabular-nums">
+                <thead>
+                  <tr>
+                    <th class="text-left">Assunto</th>
+                    <th>Dif</th>
+                    <th>C</th>
+                    <th>E/B</th>
+                    <th class="text-right">%</th>
+                  </tr>
+                </thead>
+                <tbody>${topicRows}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Filtro de matérias no detalhamento
+      const qSubjSel = document.getElementById('qFilterSubject');
+      const prevQSubj = qSubjSel.value;
+      qSubjSel.innerHTML = `<option value="ALL">Todas as Matérias</option>` +
+        SUBJECT_ORDER.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+      if (SUBJECT_ORDER.includes(prevQSubj)) qSubjSel.value = prevQSubj;
+
+      renderQuestionsMultiCol(st.items);
+      drawSubjectCompareCanvas(st.subjects);
+      drawEvolutionCanvas();
+      renderDrawerGrid(exam);
+      renderLogos();
+    }
+
+    function renderQuestionsMultiCol(items) {
+      const stFilter = document.getElementById('qFilterStatus').value;
+      const sbFilter = document.getElementById('qFilterSubject').value;
+      const filtered = items.filter(q =>
+        (stFilter === 'ALL' || q.status === stFilter) &&
+        (sbFilter === 'ALL' || q.subject === sbFilter)
+      );
+
+      const mid = Math.ceil(filtered.length / 2);
+      const cols = [filtered.slice(0, mid), filtered.slice(mid)];
+
+      document.getElementById('questionsMultiCol').innerHTML = cols.map(col => `
+        <div class="overflow-x-auto border border-slate-200 rounded-sm">
+          <table class="w-full mini-grid-table tabular-nums">
+            <thead>
+              <tr>
+                <th class="w-9">Nº</th>
+                <th>Matéria / Assunto</th>
+                <th class="w-9 text-center">Dif</th>
+                <th class="w-10 text-center">Resp</th>
+                <th class="w-10 text-center">Gab</th>
+                <th class="w-16 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${col.map(q => {
+                const badge = q.status === 'CERTA'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : q.status === 'ERRADA'
+                    ? 'bg-rose-100 text-rose-800'
+                    : 'bg-slate-200 text-slate-700';
+                return `
+                  <tr>
+                    <td class="font-bold text-center">${q.number}</td>
+                    <td class="leading-tight"><span class="font-bold">${esc(q.subject.slice(0, 4))}.</span> ${esc(q.topic)}</td>
+                    <td class="text-center font-bold">${q.difficulty}</td>
+                    <td class="text-center font-mono font-bold">${q.given || '—'}</td>
+                    <td class="text-center font-mono font-bold">${q.answer}</td>
+                    <td class="text-center"><span class="px-1.5 py-0.5 rounded-sm font-bold ${badge}">${q.status === 'CERTA' ? 'Certa' : q.status === 'ERRADA' ? 'Errada' : 'Branco'}</span></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `).join('');
+    }
+
+    function drawSubjectCompareCanvas(subjectsMap) {
+      const canvas = document.getElementById('canvasSubjectCompare');
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(280, rect.width * dpr);
+      canvas.height = Math.max(180, rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const w = rect.width, h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 34, padR = 12, padT = 18, padB = 30;
+      const cw = w - padL - padR, ch = h - padT - padB;
+      const maxV = Math.max(...SUBJECT_ORDER.map(s => subjectsMap[s]?.total || 0), 1);
+
+      ctx.strokeStyle = '#e2e8f0';
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (ch * i) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      }
+
+      const gw = cw / SUBJECT_ORDER.length;
+      const bw = Math.min(20, gw * 0.3);
+      SUBJECT_ORDER.forEach((name, i) => {
+        const sb = subjectsMap[name];
+        const cx = padL + gw * i + gw / 2;
+        const cH = (sb.correct / maxV) * ch;
+        const eH = ((sb.wrong + sb.blank) / maxV) * ch;
+
+        ctx.fillStyle = '#059669';
+        ctx.fillRect(cx - bw - 2, padT + ch - cH, bw, cH);
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(cx + 2, padT + ch - eH, bw, eH);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(name.slice(0, 6), cx, h - 10);
+      });
+    }
+
+    function drawEvolutionCanvas() {
+      const canvas = document.getElementById('canvasEvolution');
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(280, rect.width * dpr);
+      canvas.height = Math.max(160, rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const w = rect.width, h = rect.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const ptsData = db.exams.map(e => ({ label: e.title, pct: computeExamStats(e).pct }));
+      const padL = 42, padR = 24, padT = 22, padB = 34;
+      const cw = w - padL - padR, ch = h - padT - padB;
+
+      ctx.strokeStyle = '#e2e8f0';
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (ch * i) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+        ctx.fillStyle = '#64748b'; ctx.font = '10px Inter, sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText(`${100 - i * 25}%`, padL - 6, y + 3);
+      }
+
+      const coords = ptsData.map((d, i) => ({
+        x: ptsData.length === 1 ? padL + cw / 2 : padL + (cw * i) / (ptsData.length - 1),
+        y: padT + ch - (d.pct / 100) * ch,
+        ...d
+      }));
+
+      ctx.strokeStyle = '#14284b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      coords.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.stroke();
+
+      coords.forEach(p => {
+        ctx.fillStyle = '#14284b';
+        ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`${p.pct.toFixed(1)}%`, p.x, p.y - 9);
+        ctx.fillStyle = '#475569'; ctx.font = '10px Inter, sans-serif';
+        ctx.fillText(p.label, p.x, h - 10);
+      });
+    }
+
+    function renderDrawerGrid(exam) {
+      document.getElementById('inputStudentName').value = db.student.name;
+      document.getElementById('inputStudentClass').value = db.student.className;
+      document.getElementById('inputStudentReg').value = db.student.reg;
+
+      const grid = document.getElementById('drawerGrid');
+      grid.innerHTML = exam.questions.map(q => {
+        const cur = (exam.answers[q.number] || '').toUpperCase();
+        return `
+          <div class="flex items-center justify-between gap-1.5 border border-slate-200 rounded px-2 py-1.5 bg-slate-50/70">
+            <div class="min-w-0">
+              <div class="text-[11px] font-bold">Q${q.number} <span class="text-slate-500">(${q.difficulty})</span></div>
+              <div class="text-[10px] text-slate-500 truncate">${esc(q.topic)}</div>
+            </div>
+            <div class="flex gap-0.5 shrink-0">
+              ${OPTIONS.map(opt => `
+                <button type="button" data-q="${q.number}" data-opt="${opt}" class="drawer-opt w-6 h-6 rounded text-[11px] font-bold ${cur === opt ? 'bg-[#14284b] text-white' : 'bg-white border border-slate-300 text-slate-700'}">${opt}</button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.drawer-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const qn = Number(btn.dataset.q);
+          const opt = btn.dataset.opt;
+          exam.answers[qn] = exam.answers[qn] === opt ? '' : opt;
+          renderAll();
+        });
+      });
+
+      const filled = exam.questions.filter(q => Boolean(exam.answers[q.number])).length;
+      document.getElementById('drawerCount').textContent = `${filled}/${exam.questions.length} marcadas`;
+    }
+
+    // Eventos
+    const drawer = document.getElementById('answerDrawer');
+    document.getElementById('btnToggleSheet').addEventListener('click', () => drawer.classList.toggle('hidden'));
+    document.getElementById('btnCloseSheet').addEventListener('click', () => drawer.classList.add('hidden'));
+
+    document.getElementById('logoUploadInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          setCustomLogo(reader.result);
+          toast('Logo personalizada aplicada e salva.');
+        }
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('btnResetLogo').addEventListener('click', () => {
+      setCustomLogo('');
+      toast('Logo padrão Oficina de ESTUDOS restaurada.');
+    });
+
+    document.getElementById('examSwitchSelect').addEventListener('change', (e) => {
+      db.activeExamId = e.target.value;
+      saveData();
+      renderAll();
+    });
+    document.getElementById('drawerExamSelect').addEventListener('change', (e) => {
+      db.activeExamId = e.target.value;
+      saveData();
+      renderAll();
+    });
+
+    document.getElementById('btnRecalculateNow').addEventListener('click', () => {
+      db.student.name = document.getElementById('inputStudentName').value.trim() || 'Aluno';
+      db.student.className = document.getElementById('inputStudentClass').value.trim() || 'SSA1';
+      db.student.reg = document.getElementById('inputStudentReg').value.trim() || '--';
+      saveData();
+      renderAll();
+      drawer.classList.add('hidden');
+      toast('Relatório recalculado e atualizado.');
+    });
+
+    document.getElementById('btnApplySeq').addEventListener('click', () => {
+      const exam = getActiveExam();
+      const raw = document.getElementById('batchSeqInput').value.toUpperCase().trim();
+      const pairs = [...raw.matchAll(/(\d+)\s*([A-E-])/g)];
+      if (pairs.length) {
+        pairs.forEach(m => {
+          const n = Number(m[1]);
+          if (n >= 1 && n <= exam.questions.length) exam.answers[n] = m[2] === '-' ? '' : m[2];
+        });
+      } else {
+        raw.replace(/[^A-E-]/g, '').split('').forEach((ch, idx) => {
+          if (idx < exam.questions.length) exam.answers[idx + 1] = ch === '-' ? '' : ch;
+        });
+      }
+      renderAll();
+      toast('Sequência aplicada ao gabarito.');
+    });
+
+    document.getElementById('btnClearSeq').addEventListener('click', () => {
+      const exam = getActiveExam();
+      exam.answers = {};
+      renderAll();
+    });
+
+    document.getElementById('btnSaveLocal').addEventListener('click', () => {
+      saveData();
+      toast('Salvo no localStorage.');
+    });
+
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `simulastats-${db.activeExamId}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('JSON exportado.');
+    });
+
+    document.getElementById('btnResetSample').addEventListener('click', () => {
+      db = createDefaultData();
+      saveData();
+      renderAll();
+      toast('Exemplo original restaurado.');
+    });
+
+    document.getElementById('btnPrintReport').addEventListener('click', () => window.print());
+    document.getElementById('qFilterStatus').addEventListener('change', () => renderQuestionsMultiCol(computeExamStats(getActiveExam()).items));
+    document.getElementById('qFilterSubject').addEventListener('change', () => renderQuestionsMultiCol(computeExamStats(getActiveExam()).items));
+    window.addEventListener('resize', renderAll);
+
+    renderLogos();
+    renderAll();
+  </script>
+</body>
+</html>
